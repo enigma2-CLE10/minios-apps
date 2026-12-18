@@ -5,5 +5,12 @@
     "desc": "Tira un dado tactil",
     "archivo": "dado.py",
     "icono": ""
+  },
+  {
+    "id": "pizarra",
+    "nombre": "Pizarra Pro",
+    "desc": "6 colores, grosores y guardar dibujo",
+    "archivo": "pizarra.py",
+    "icono": ""
   }
 ]
