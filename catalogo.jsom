@@ -1,0 +1,9 @@
+[
+  {
+    "id": "dado",
+    "nombre": "Dado 3D",
+    "desc": "Tira un dado tactil",
+    "archivo": "dado.py",
+    "icono": ""
+  }
+]
