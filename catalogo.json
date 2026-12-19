@@ -1,16 +1,93 @@
 [
   {
-    "id": "dado",
-    "nombre": "Dado 3D",
-    "desc": "Tira un dado tactil",
-    "archivo": "dado.py",
-    "icono": ""
+    "id": "galeria",
+    "nombre": "Galeria",
+    "desc": "Visor fotos 3x3 con scroll",
+    "archivo": "galeria.py",
+    "icono": "galeria.raw"
+  },
+  {
+    "id": "terminal",
+    "nombre": "Terminal CMD",
+    "desc": "Consola comandos estilo Windows",
+    "archivo": "terminal.py",
+    "icono": "terminal.raw"
+  },
+  {
+    "id": "navegador",
+    "nombre": "Internet",
+    "desc": "Buscador Web y Wikipedia",
+    "archivo": "navegador.py",
+    "icono": "navegador.raw"
+  },
+  {
+    "id": "recibir",
+    "nombre": "Recibir Fotos",
+    "desc": "Envia fotos desde tu movil",
+    "archivo": "recibir.py",
+    "icono": "recibir.raw"
+  },
+  {
+    "id": "calculadora",
+    "nombre": "Calculadora",
+    "desc": "Calculadora tactil grande",
+    "archivo": "calculadora.py",
+    "icono": "calculadora.raw"
+  },
+  {
+    "id": "notas",
+    "nombre": "Bloc Notas",
+    "desc": "Editor de texto y apuntes",
+    "archivo": "notas.py",
+    "icono": "notas.raw"
+  },
+  {
+    "id": "calendario",
+    "nombre": "Calendario",
+    "desc": "Agenda mensual con eventos",
+    "archivo": "calendario.py",
+    "icono": "calendario.raw"
+  },
+  {
+    "id": "reloj",
+    "nombre": "Reloj Pro",
+    "desc": "8 esferas deslizables",
+    "archivo": "reloj.py",
+    "icono": "reloj.raw"
+  },
+  {
+    "id": "cubo3d",
+    "nombre": "Cubo 3D",
+    "desc": "Motor 3D con contador FPS",
+    "archivo": "cubo3d.py",
+    "icono": "cubo3d.raw"
+  },
+  {
+    "id": "benchmark",
+    "nombre": "Benchmark",
+    "desc": "Test rendimiento y hardware",
+    "archivo": "benchmark.py",
+    "icono": "benchmark.raw"
+  },
+  {
+    "id": "radar_wifi",
+    "nombre": "Radar WiFi",
+    "desc": "Analizador senal y canales",
+    "archivo": "radar_wifi.py",
+    "icono": "radar_wifi.raw"
   },
   {
     "id": "pizarra",
     "nombre": "Pizarra Pro",
-    "desc": "6 colores, grosores y guardar dibujo",
+    "desc": "Dibujo 6 colores y guardado",
     "archivo": "pizarra.py",
+    "icono": "pizarra.raw"
+  },
+  {
+    "id": "dado",
+    "nombre": "Dado 3D",
+    "desc": "Tira un dado tactil",
+    "archivo": "dado.py",
     "icono": ""
   }
 ]
