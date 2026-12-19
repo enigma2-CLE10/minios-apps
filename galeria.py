@@ -23,12 +23,46 @@ def crear_miniatura(ruta_raw):
     except Exception:
         return None
 
-def ver_pantalla_completa(lcd, touch, fotos, indice):
+def confirmar_borrado(lcd, touch):
+    lcd.fill_rect(20, 110, 132, 95, NEGRO)
+    lcd.rect(20, 110, 132, 95, ROJO)
+    lcd.text("Borrar foto?", 38, 124, BLANCO)
+    lcd.fill_rect(28, 155, 54, 34, ROJO)
+    lcd.text("SI", 47, 168, BLANCO)
+    lcd.fill_rect(90, 155, 54, 34, TARJETA)
+    lcd.text("NO", 109, 168, BLANCO)
+    lcd.show()
+
+    while touch.get_touch() is not None:
+        time.sleep_ms(10)
+
+    while True:
+        pos = touch.get_touch()
+        if pos:
+            x, y = pos
+            if 155 <= y <= 189:
+                while touch.get_touch() is not None:
+                    time.sleep_ms(10)
+                if 28 <= x <= 82:
+                    return True
+                elif 90 <= x <= 144:
+                    return False
+        time.sleep_ms(15)
+
+def ver_pantalla_completa(lcd, touch, fotos, miniaturas, indice):
     def cargar(idx):
         ruta = fotos[idx]
         nombre_corto = ruta.split("/")[-1][:-4]
-        with open(ruta, "rb") as f:
-            f.readinto(lcd.buffer)
+        try:
+            with open(ruta, "rb") as f:
+                f.readinto(lcd.buffer)
+        except Exception:
+            lcd.fill(NEGRO)
+        # Botón rojo DEL arriba a la derecha para borrar la foto
+        lcd.fill_rect(134, 6, 32, 22, ROJO)
+        lcd.rect(134, 6, 32, 22, BLANCO)
+        lcd.text("DEL", 138, 13, BLANCO)
+
         barra_android(lcd)
         lcd.text(nombre_corto[:14], 6, 302, CIAN)
         lcd.text(f"{idx+1}/{len(fotos)}", 130, 302, BLANCO)
@@ -45,10 +79,25 @@ def ver_pantalla_completa(lcd, touch, fotos, indice):
             fin = pos
         else:
             if inicio and fin:
-                if toque_home(*inicio):
-                    return
                 dx = fin[0] - inicio[0]
-                if dx < -30 or (abs(dx) <= 30 and inicio[0] > 110):
+                dy = fin[1] - inicio[1]
+                # Deslizar hacia abajo o tocar Home -> Vuelve a la cuadrícula
+                if dy > 45 or toque_home(*inicio):
+                    return
+                # Toque en botón rojo DEL (arriba a la derecha)
+                if abs(dx) <= 15 and abs(dy) <= 15 and inicio[0] >= 130 and inicio[1] <= 32:
+                    if confirmar_borrado(lcd, touch):
+                        try:
+                            os.remove(fotos[indice])
+                        except Exception:
+                            pass
+                        fotos.pop(indice)
+                        miniaturas.pop(indice)
+                        if not fotos:
+                            return
+                        indice = indice % len(fotos)
+                    cargar(indice)
+                elif dx < -30 or (abs(dx) <= 30 and inicio[0] > 110):
                     indice = (indice + 1) % len(fotos)
                     cargar(indice)
                 elif dx > 30 or (abs(dx) <= 30 and inicio[0] < 62):
@@ -81,15 +130,14 @@ def run(lcd, touch, sd_ok):
     lcd.show()
 
     miniaturas = [crear_miniatura(r) for r in fotos]
-    total_filas = (len(fotos) + 2) // 3
-    alto_contenido = total_filas * 58
-    alto_ventana = 244  # De y=44 a y=288
-    max_scroll = max(0, alto_contenido - alto_ventana)
     scroll_px = 0
 
     def dibujar_grid():
+        total_filas = (len(fotos) + 2) // 3
+        alto_contenido = total_filas * 58
+        alto_ventana = 244
+
         lcd.fill_rect(0, 22, 172, 270, FONDO)
-        # Dibujar todas las filas que caigan dentro de la ventana visible (scroll continuo)
         for fila in range(total_filas):
             y = 44 + fila * 58 - scroll_px
             if y + 50 < 40 or y > 290:
@@ -104,7 +152,6 @@ def run(lcd, touch, sd_ok):
                     lcd.blit(thumb, x, y)
                 lcd.rect(x, y, 50, 50, BORDE)
 
-        # Cabecera fija encima para tapar el scroll que sube
         lcd.fill_rect(0, 22, 172, 20, FONDO)
         lcd.text(f"Galeria ({len(fotos)})", 8, 26, BLANCO)
         barra_estado(lcd, sd_ok)
@@ -113,18 +160,17 @@ def run(lcd, touch, sd_ok):
         lcd.show()
 
     dibujar_grid()
-    inicio = None
-    prev_y = None
-    movido = False
+    inicio, prev_y, movido = None, None, False
 
     while True:
+        total_filas = (len(fotos) + 2) // 3
+        max_scroll = max(0, total_filas * 58 - 244)
         pos = touch.get_touch()
+
         if pos:
             x, y = pos
             if inicio is None:
-                inicio = (x, y)
-                prev_y = y
-                movido = False
+                inicio, prev_y, movido = (x, y), y, False
             else:
                 dy = y - prev_y
                 if abs(y - inicio[1]) > 8:
@@ -143,9 +189,10 @@ def run(lcd, touch, sd_ok):
                     col = min(2, max(0, (x - 4) // 54))
                     idx = fila * 3 + col
                     if 0 <= idx < len(fotos):
-                        ver_pantalla_completa(lcd, touch, fotos, idx)
+                        ver_pantalla_completa(lcd, touch, fotos, miniaturas, idx)
+                        if not fotos:
+                            return
+                        scroll_px = min(scroll_px, max(0, ((len(fotos) + 2) // 3) * 58 - 244))
                         dibujar_grid()
-            inicio = None
-            prev_y = None
-            movido = False
+            inicio, prev_y, movido = None, None, False
         time.sleep_ms(10)
