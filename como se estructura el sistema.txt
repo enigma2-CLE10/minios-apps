@@ -1,0 +1,128 @@
+================================================================
+ESTRUCTURA DE ARCHIVOS Y MONTAJE DE MINIOS (ESP32-S3 // 172x320)
+================================================================
+
+1. ES OBLIGATORIA LA TARJETA MICROSD?
+------------------------------------
+No. MiniOS arranca y funciona sin tarjeta microSD.
+- Si hay tarjeta microSD montada en /sd (sd_ok = True):
+  * Fotos, fondos propios y capturas van a /sd/fotos/
+  * Notas van a /sd/notas/
+  * Descargas de la pestana OTROS de la Tienda van a /sd/descargas/
+  * Tambien carga apps extra desde /sd/apps/ e iconos desde /sd/iconos/
+- Si NO hay tarjeta microSD (sd_ok = False):
+  * MiniOS usa automaticamente carpetas equivalentes en la Flash
+    interna (/fotos/, /notas/, /descargas/) y las crea al usarlas.
+  * Excepcion: la app Galeria y el selector de foto propia en
+    Ajustes > Personalizacion leen directamente /sd/fotos/, asi
+    que para usarlos si hace falta tener microSD montada.
+
+2. ARBOL COMPLETO DE LA FLASH INTERNA DEL ESP32-S3 (/)
+------------------------------------------------------
+/
+|-- boot.py              Arranque inicial (apaga brillo, limpia
+|                        la pantalla y muestra logs basicos)
+|-- main.py              Sistema principal (escritorio 3x3, dock,
+|                        widget de reloj, animacion y arranque)
+|-- config.json          Configuracion guardada automaticamente
+|                        (Wi-Fi, Bluetooth, brillo, fuente, fondo
+|                        y repositorio github_repo)
+|-- eventos.json         Notas y eventos del Calendario (se crea
+|                        solo al guardar el primer evento)
+|-- lib/
+
+|   |-- jd9853.py        Driver de la pantalla LCD 172x320
+|   |-- axs5106l.py      Driver del panel tactil I2C
+|   |-- sd_montar.py     Montaje de la microSD en /sd
+|   |-- ui.py            Colores, barras, sliders, fuente global,
+|   |                    config.json y menu del boton BOOT
+|   |-- teclado.py       Teclado tactil en pantalla (pedir_texto)
+|   `-- fondos.py        Fondos degradados del sistema y carga de
+|                        imagenes .raw de fondo en PSRAM
+|-- apps/
+
+|   |-- ajustes.py       Wi-Fi, BLE, fondos, brillo, CPU, letra y
+|   |                    fecha/hora (NTP por Wi-Fi o manual)
+|   |-- archivos.py      Explorador de archivos (copiar, cortar,
+|   |                    renombrar, borrar, leer y ejecutar .py)
+|   |-- navegador.py     Buscador web y resumenes de Wikipedia
+|   |-- tienda.py        Tienda conectada a GitHub (pestanas APPS
+|   |                    para .py y OTROS para el resto)
+|   |-- galeria.py       Visor 3x3 de fotos .raw en /sd/fotos/
+|   |-- recibir.py       Servidor web local para subir fotos desde
+|   |                    el movil convertidas a 172x320 RGB565
+|   |-- calculadora.py   Calculadora tactil
+|   |-- notas.py         Editor de notas .txt
+|   |-- calendario.py    Calendario mensual con eventos por dia
+|   |-- reloj.py         Reloj pantalla completa (8 estilos)
+|   |-- cubo3d.py        Motor 3D (Cubo, Piramide, Diamante,
+|   |                    Prisma y Estrella) con contador de FPS
+|   |-- benchmark.py     Tests de CPU, PSRAM, SPI, SD y tactil
+|   |-- radar_wifi.py    Escaner de senal y canales Wi-Fi
+|   |-- terminal.py      Consola de comandos
+|   `-- pizarra.py       Dibujo tactil (opcional o desde Tienda)
+`-- iconos/
+    `-- <id_app>.raw     Iconos opcionales de cada app (56x56 px,
+                         RGB565 big-endian, 6272 bytes exactos)
+
+Notas sobre /apps/ e /iconos/:
+- El nombre del archivo .py sin extension es el ID de la app.
+- Los archivos que empiezan por "_" se ignoran al cargar apps.
+- Las 3 apps fijas del dock inferior son archivos.py,
+  navegador.py y ajustes.py (el resto van a la cuadricula).
+- Si falta un icono .raw, MiniOS dibuja un cuadro de color con
+  la primera letra de NOMBRE.
+- La Tienda guarda siempre las apps .py que descarga en /apps/ y
+  sus iconos .raw (si tienen el mismo nombre) en /iconos/.
+
+3. COMO PREPARAR Y QUE PONER EN LA TARJETA MICROSD (/sd)
+--------------------------------------------------------
+No hace falta clonar una imagen de tarjeta SD: basta formatear
+una microSD normal en FAT32 y crear estas carpetas en su raiz
+(en el PC aparecen directamente en la unidad de la SD; dentro
+del ESP32 se montan bajo /sd/):
+
+Raiz de la microSD       Ruta en ESP32     Para que sirve
+------------------       -------------     --------------
+/fotos/                  /sd/fotos/        Imagenes 172x320 RGB565
+                                           (110080 bytes, .raw):
+                                           fotos recibidas, dibujos
+                                           de Pizarra, capturas del
+                                           boton BOOT y fondos
+                                           propios de Ajustes.
+/notas/                  /sd/notas/        Archivos .txt creados en
+                                           la app Notas.
+/descargas/              /sd/descargas/    Archivos que no acaban
+                                           en .py bajados desde la
+                                           pestana OTROS de Tienda.
+/apps/                   /sd/apps/         Opcional. Apps .py extra
+                                           que main.py tambien lee
+                                           al arrancar.
+/iconos/                 /sd/iconos/       Opcional. Iconos 56x56
+                                           .raw (6272 bytes) para
+                                           apps guardadas en SD.
+
+Nota: si /fotos/, /notas/ o /descargas/ no existen todavia, las
+propias apps intentan crearlas con os.mkdir(), pero crearlas ya
+desde el PC evita errores al primer uso.
+
+4. COMO SUBIR LOS ARCHIVOS A LA FLASH DEL ESP32-S3 CON THONNY
+-------------------------------------------------------------
+1. Instala MicroPython para ESP32-S3 en la placa y conecta el
+   cable USB al PC.
+2. Abre Thonny -> Herramientas -> Opciones -> Interprete y elige
+   "MicroPython (ESP32)" junto con el puerto COM/tty de la placa.
+3. Activa Ver -> Archivos para ver el panel del PC arriba y el
+   del "Dispositivo MicroPython" (la Flash /) abajo.
+4. En el panel del dispositivo (/) crea las carpetas lib, apps
+   e iconos (clic derecho -> Nuevo directorio).
+5. Copia cada grupo de archivos respetando su carpeta exacta:
+   - boot.py y main.py en la raiz /
+   - Drivers y modulos del sistema en /lib/
+   - Aplicaciones .py en /apps/
+   - Iconos .raw (56x56, 6272 bytes) en /iconos/
+   (config.json y eventos.json no hace falta subirlos: se crean
+   solos al guardar ajustes o eventos).
+6. Prepara la microSD en FAT32 con las carpetas fotos, notas,
+   descargas, apps e iconos, insertala en la placa y pulsa el
+   boton fisico RESET para que corran boot.py y main.py.
